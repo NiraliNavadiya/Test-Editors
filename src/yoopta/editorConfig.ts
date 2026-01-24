@@ -6,7 +6,7 @@ import Table from '@yoopta/table';
 import Code from '@yoopta/code';
 import Embed from '@yoopta/embed';
 import Image from '@yoopta/image';
-import Link from '@yoopta/link';
+// import Link from '@yoopta/link'; // [REPLACED BY MentionPlugin]
 import File from '@yoopta/file';
 import Callout from '@yoopta/callout';
 import Video from '@yoopta/video';
@@ -18,9 +18,11 @@ import LinkTool, { DefaultLinkToolRender } from '@yoopta/link-tool';
 import { Bold, Italic, CodeMark, Underline, Strike, Highlight } from '@yoopta/marks';
 
 import SpacePlugin from './SpacePlugin';
+import MentionPlugin from './MentionPlugin';
 
 export const PLUGINS = [
   SpacePlugin,
+  MentionPlugin,
   Paragraph,
   Blockquote,
   Accordion,
@@ -29,7 +31,7 @@ export const PLUGINS = [
   Code,
   Embed,
   Image,
-  Link,
+  // Link,
   File,
   Callout,
   Video,
@@ -51,7 +53,11 @@ export const TOOLS = {
     tool: Toolbar,
   },
   LinkTool: {
-    render: DefaultLinkToolRender,
+    // [NEW] Hide LinkTool for mentions
+    render: (props: any) => {
+      if (props.link?.url?.startsWith('mention:')) return null;
+      return DefaultLinkToolRender(props);
+    },
     tool: LinkTool,
   },
 };

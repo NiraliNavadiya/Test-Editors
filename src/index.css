@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@700&family=Fira+Code:wght@400&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@700&family=Fira+Code:wght@400&display=swap");
 
 :root {
   --primary: #f97316;
@@ -8,6 +8,54 @@
   --border: rgba(255, 255, 255, 0.1);
   --text-main: #f8fafc;
   --text-dim: #94a3b8;
+  --tab-active: #f97316;
+  --tab-hover: #fb923c;
+}
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-header {
+  padding: 1rem 2rem;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.tabs-nav {
+  display: flex;
+  gap: 1rem;
+}
+
+.tab-link {
+  color: var(--text-dim);
+  text-decoration: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  transition: all 0.2s;
+  font-weight: 500;
+}
+
+.tab-link:hover {
+  background: var(--border);
+  color: var(--text-main);
+}
+
+.tab-link.active {
+  background: var(--tab-active);
+  color: white;
 }
 
 * {
@@ -16,7 +64,7 @@
 
 body {
   margin: 0;
-  font-family: 'Inter', sans-serif;
+  font-family: "Inter", sans-serif;
   background-color: var(--bg-deep);
   color: var(--text-main);
   overflow-x: hidden;
@@ -80,6 +128,15 @@ body {
   padding: 1.2rem;
   overflow-y: auto;
   background: rgba(0, 0, 0, 0.15);
+  color: #ffffff;
+}
+
+.yoopta-editor [data-slate-editor="true"] {
+  color: #ffffff !important;
+}
+
+.yoopta-editor [data-slate-placeholder="true"] {
+  color: rgba(255, 255, 255, 0.4) !important;
 }
 
 /* MENTION PILL STYLING */
@@ -132,14 +189,14 @@ body {
   background: transparent;
   border: none;
   color: #fb923c;
-  font-family: 'Fira Code', monospace;
+  font-family: "Fira Code", monospace;
   font-size: 0.85rem;
   outline: none;
   resize: none;
 }
 
 .code-block {
-  font-family: 'Fira Code', monospace;
+  font-family: "Fira Code", monospace;
   color: #4ade80;
   white-space: pre-wrap;
 }
