@@ -17,6 +17,7 @@
     "@emotion/styled": "^11.14.1",
     "@mantine/core": "^8.3.13",
     "@mantine/hooks": "^8.3.13",
+    "@tailwindcss/vite": "^4.1.18",
     "@yoopta/accordion": "^4.9.9",
     "@yoopta/action-menu-list": "^4.9.9",
     "@yoopta/blockquote": "^4.9.9",
@@ -41,7 +42,8 @@
     "lucide-react": "^0.563.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^7.13.0"
+    "react-router-dom": "^7.13.0",
+    "xxhash-wasm": "^1.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

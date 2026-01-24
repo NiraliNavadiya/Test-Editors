@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { computeXXHash, debounce } from '../utils';
 import YooptaEditor, { createYooptaEditor, generateId, type YooptaContentValue } from '@yoopta/editor';
 import { markdown } from '@yoopta/exports';
 import { PLUGINS, TOOLS, MARKS } from './editorConfig';
@@ -45,6 +46,8 @@ export default function YooptaPage() {
   const topEditor = useMemo(() => createYooptaEditor(), []);
   const [topContent, setTopContent] = useState<YooptaContentValue>(() => createInitialValue('Try typing @ to start...'));
   const [topMdOutput, setTopMdOutput] = useState('');
+  const [editorHash, setEditorHash] = useState<string>("");
+  const [debounceMs, setDebounceMs] = useState<number>(300);
 
   const bottomEditor = useMemo(() => createYooptaEditor(), []);
   const [bottomContent, setBottomContent] = useState<YooptaContentValue>(() => createInitialValue('Result loaded here.'));
@@ -55,27 +58,42 @@ export default function YooptaPage() {
     category: string | null;
   }>({ pos: null, category: null });
 
+  const debouncedHash = useMemo(() => {
+    const fn = async (content: string) => {
+      const hash = await computeXXHash(content);
+      setEditorHash(hash);
+    };
+    if (debounceMs <= 0) return fn;
+    return debounce(fn, debounceMs);
+  }, [debounceMs]);
+
   const handleTopEditorChange = (value: YooptaContentValue) => {
-    console.log("\n\n\nTop editor changed", value);
     setTopContent(value);
     try {
       const serialized = markdown.serialize(topEditor, value);
       setTopMdOutput(serialized);
+
+      // Compute Hash of JSON content
+      const jsonContent = JSON.stringify(value);
+      debouncedHash(jsonContent);
     } catch (err) { console.error("Serialization error:", err); }
   };
 
-  const handleMdInputToBottomEditor = () => {
-    try {
-      const processed = bottomMdInput
-        .replace(/^\s*$/gm, '<div data-type="yoopta-spacer"></div>')
-        .replace(/\n(?!\n)/g, '\n\n');
+  useEffect(() => {
+    const handleMdInputToBottomEditor = () => {
+      try {
+        const processed = bottomMdInput
+          .replace(/^\s*$/gm, '<div data-type="yoopta-spacer"></div>')
+          .replace(/\n(?!\n)/g, '\n\n');
 
-      const deserialized = markdown.deserialize(bottomEditor, processed);
-      bottomEditor.setEditorValue(deserialized);
-    } catch (err) {
-      console.error("Optimized conversion failed:", err);
-    }
-  };
+        const deserialized = markdown.deserialize(bottomEditor, processed);
+        bottomEditor.setEditorValue(deserialized);
+      } catch (err) {
+        console.error("Optimized conversion failed:", err);
+      }
+    };
+    handleMdInputToBottomEditor();
+  }, [bottomMdInput, bottomEditor]);
 
   useEffect(() => {
     const handleKeyUp = (e: KeyboardEvent) => {
@@ -140,12 +158,26 @@ export default function YooptaPage() {
   };
 
   return (
-    <div className="workspace-container">
-      <main className="panes-grid">
-        <section className="phase-row">
-          <div className="pane-card glass-panel">
-            <div className="pane-header"><h3>1. Yoopta Editor (Source)</h3></div>
-            <div className="editor-wrapper">
+    <div className="min-h-screen p-6 flex flex-col gap-6 bg-bg-deep text-text-main">
+      <main className="flex flex-col gap-6 max-w-[1600px] mx-auto w-full">
+        <section className="flex gap-x-2">
+          <div className="w-1/2 flex flex-col bg-bg-card border border-white/10 rounded-xl overflow-hidden h-[600px]">
+            <div className="px-5 py-3 bg-white/[0.02] border-b border-white/10 flex justify-between items-center">
+              <h3 className="m-0 text-[10px] font-bold uppercase tracking-wider text-text-dim">
+                1. Yoopta Editor (Source) {editorHash && <span className="ml-2 text-[10px] text-primary opacity-70">HASH: {editorHash}</span>}
+              </h3>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold text-text-dim tracking-wider uppercase">Debounce (ms):</span>
+                <input
+                  type="number"
+                  value={debounceMs}
+                  onChange={(e) => setDebounceMs(Number(e.target.value))}
+                  className="w-24 bg-bg-input border border-white/10 text-white text-[11px] rounded px-2 py-1 outline-none transition-all focus:border-primary/50"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 p-5 overflow-y-auto bg-black/15 yoopta-editor">
               <YooptaEditor
                 editor={topEditor}
                 plugins={PLUGINS}
@@ -154,45 +186,57 @@ export default function YooptaPage() {
                 value={topContent}
                 onChange={handleTopEditorChange}
                 placeholder="Type @ to mention something..."
-                style={{
-                  width: '100%',
-                  color: 'white',
-                  paddingBottom: '100px',
-                }}
+                className='w-full text-white pb-[100px]'
               />
             </div>
           </div>
 
-          <div className="pane-card glass-panel">
-            <div className="pane-header"><h3>2. Markdown Output</h3></div>
-            <div className="output-wrapper">
-              <code className="code-block markdown-output">
+
+          <div className="flex items-center h-fulljustify-center">
+            <img src="public/arrow.png" className="w-8 h-8" alt="" />
+          </div>
+
+          <div className="w-1/2 flex flex-col bg-bg-card border border-white/10 rounded-xl overflow-hidden h-[600px]">
+            <div className="px-5 py-3 bg-white/[0.02] border-b border-white/10 flex justify-between items-center">
+              <h3 className="m-0 text-[10px] font-bold uppercase tracking-wider text-text-dim">2. Markdown Output</h3>
+            </div>
+            <div className="flex-1 p-5 overflow-y-auto bg-black/15">
+              <code className="font-mono text-[#4ade80] whitespace-pre-wrap text-[13px] leading-relaxed">
                 {topMdOutput || "Write in Pane 1..."}
               </code>
             </div>
           </div>
         </section>
 
-        <div className="separator"><div className="line"></div><span className="sep-icon">↔</span><div className="line"></div></div>
+        <div className="flex items-center gap-4 opacity-10 py-2">
+          <div className="flex-1 h-px bg-white"></div>
+          <span className="text-white text-sm">↔</span>
+          <div className="flex-1 h-px bg-white"></div>
+        </div>
 
-        <section className="phase-row">
-          <div className="pane-card glass-panel">
-            <div className="pane-header">
-              <h3>3. Markdown Writer (Source)</h3>
-              <button onClick={handleMdInputToBottomEditor} className="action-btn">Convert to Editor →</button>
+        <section className="flex gap-x-2">
+          <div className="w-1/2 flex flex-col bg-bg-card border border-white/10 rounded-xl overflow-hidden h-[600px]">
+            <div className="px-5 py-3 bg-white/[0.02] border-b border-white/10 flex justify-between items-center">
+              <h3 className="m-0 text-[10px] font-bold uppercase tracking-wider text-text-dim">3. Markdown Writer (Source)</h3>
             </div>
-            <div className="editor-wrapper">
+            <div className="flex-1 bg-black/15">
               <textarea
-                className="raw-textarea"
+                className="w-full h-full bg-transparent border-none text-white font-mono text-[13px] p-5 outline-none resize-none leading-relaxed"
                 value={bottomMdInput}
                 onChange={(e) => setBottomMdInput(e.target.value)}
               />
             </div>
           </div>
 
-          <div className="pane-card glass-panel">
-            <div className="pane-header"><h3>4. Yoopta Render (Import Output)</h3></div>
-            <div className="editor-wrapper">
+          <div className="flex items-center h-fulljustify-center">
+            <img src="public/arrow.png" className="w-8 h-8" alt="" />
+          </div>
+
+          <div className="w-1/2 flex flex-col bg-bg-card border border-white/10 rounded-xl overflow-hidden h-[600px]">
+            <div className="px-5 py-3 bg-white/[0.02] border-b border-white/10 flex justify-between items-center">
+              <h3 className="m-0 text-[10px] font-bold uppercase tracking-wider text-text-dim">4. Yoopta Render (Import Output)</h3>
+            </div>
+            <div className="flex-1 p-5 overflow-y-auto bg-black/15 yoopta-editor">
               <YooptaEditor
                 editor={bottomEditor}
                 plugins={PLUGINS}
@@ -200,11 +244,8 @@ export default function YooptaPage() {
                 marks={MARKS}
                 value={bottomContent}
                 onChange={setBottomContent}
-                style={{
-                  width: '100%',
-                  color: 'white',
-                  paddingBottom: '100px',
-                }}
+                className='w-full text-white pb-[100px]'
+
               />
             </div>
           </div>
@@ -212,29 +253,43 @@ export default function YooptaPage() {
       </main>
 
       {mentionState.pos && (
-        <div className="mention-popup" style={{ top: mentionState.pos.top, left: mentionState.pos.left }}>
-          <div className="popup-title">
+        <div
+          className="fixed z-[10000] bg-bg-input border border-white/20 rounded-xl w-[260px] shadow-[0_30px_60px_rgba(0,0,0,0.9)] overflow-hidden"
+          style={{ top: mentionState.pos.top, left: mentionState.pos.left }}
+        >
+          <div className="p-3 text-[10px] font-black uppercase text-primary border-b border-white/10">
             {mentionState.category ? `Selecting ${mentionState.category}` : 'Mention'}
           </div>
-          <div className="popup-items">
+          <div className="flex flex-col">
             {!mentionState.category ? (
               CATEGORIES.map(cat => (
-                <div key={cat.id} className="popup-item" onClick={() => selectCategory(cat.id)}>
-                  <span className="item-name">{cat.icon} {cat.name}</span>
-                  <span className="item-type">SELECT</span>
+                <div
+                  key={cat.id}
+                  className="px-4 py-3 cursor-pointer flex justify-between items-center hover:bg-primary hover:text-white transition-colors group"
+                  onClick={() => selectCategory(cat.id)}
+                >
+                  <span className="text-sm">{cat.icon} {cat.name}</span>
+                  <span className="text-[9px] font-bold opacity-0 group-hover:opacity-100 transition-opacity uppercase tracking-tighter">Select</span>
                 </div>
               ))
             ) : (
               ITEMS[mentionState.category].map(item => (
-                <div key={item.id} className="popup-item" onClick={() => selectItem(item)}>
-                  <span className="item-name">{item.name}</span>
-                  <span className="item-type">INSERT</span>
+                <div
+                  key={item.id}
+                  className="px-4 py-3 cursor-pointer flex justify-between items-center hover:bg-primary hover:text-white transition-colors group"
+                  onClick={() => selectItem(item)}
+                >
+                  <span className="text-sm">{item.name}</span>
+                  <span className="text-[9px] font-bold opacity-0 group-hover:opacity-100 transition-opacity uppercase tracking-tighter">Insert</span>
                 </div>
               ))
             )}
           </div>
           {mentionState.category && (
-            <div className="popup-footer" onClick={() => setMentionState(prev => ({ ...prev, category: null }))}>
+            <div
+              className="px-4 py-2 text-[10px] font-bold text-text-dim hover:text-text-main cursor-pointer border-t border-white/10 transition-colors"
+              onClick={() => setMentionState(prev => ({ ...prev, category: null }))}
+            >
               ← Back
             </div>
           )}
